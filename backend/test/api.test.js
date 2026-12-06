@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import request from 'supertest';
 import { connectDB, disconnectDB } from '../config/db.js';
-import { createBackendApp, attachSocketIO } from '../app.js';
+import vercelHandler, { createBackendApp, attachSocketIO } from '../app.js';
 import Booking from '../model/Booking.js';
 
 process.env.NODE_ENV = 'test';
@@ -188,6 +188,12 @@ describe('Sahulat Backend Security, Lifecycle, Wallet, Availability & Reviews AP
       await new Promise((resolve) => server.close(() => resolve()));
     }
     await disconnectDB();
+  });
+
+  it('serves the health endpoint through the Vercel handler', async () => {
+    await request(vercelHandler)
+      .get('/api/health')
+      .expect(200, { ok: true, service: 'sahulat-api' });
   });
 
   it('enforces 401 without token and 403 for wrong role while keeping dynamic /meta public', async () => {

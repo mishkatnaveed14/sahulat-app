@@ -18,6 +18,7 @@ import { UPLOADS_DIR } from './middleware/uploadMiddleware.js';
 import { getJwtSecret } from './utils/jwtSecret.js';
 import { setIO } from './utils/socketEmitter.js';
 import User from './model/User.js';
+import { connectDB } from './config/db.js';
 
 function getAllowedOrigins() {
   const fromList = (process.env.CORS_ORIGINS || '')
@@ -188,4 +189,19 @@ export function attachSocketIO(httpServer) {
 
   setIO(io);
   return io;
+}
+
+const vercelApp = createBackendApp({ mountApiFallback: true });
+let databaseConnection;
+
+export default async function vercelHandler(req, res) {
+  getJwtSecret();
+  if (!databaseConnection) {
+    databaseConnection = connectDB().catch((error) => {
+      databaseConnection = undefined;
+      throw error;
+    });
+  }
+  await databaseConnection;
+  return vercelApp(req, res);
 }
