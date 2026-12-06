@@ -38,7 +38,7 @@ function makeIdempotencyKey(bookingId) {
 export function BookingDetailPage() {
   const { id } = useParams();
   const { user, updateLocalWallet, refreshUser } = useAuth();
-  const { latestBookingUpdate } = useSocket();
+  const { connected, adminEventTick, latestBookingUpdate } = useSocket();
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -51,23 +51,29 @@ export function BookingDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
 
-  const fetchDetail = useCallback(async () => {
+  const fetchDetail = useCallback(async (silent = false) => {
     if (!id) return;
-    setLoading(true);
-    setError('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const { data } = await api.get(`/bookings/${id}`);
       setBooking(data.booking);
     } catch (err) {
-      setError(extractErrorMessage(err, 'Unable to load booking details.'));
+      if (!silent) setError(extractErrorMessage(err, 'Unable to load booking details.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
     fetchDetail();
   }, [fetchDetail]);
+
+  useEffect(() => {
+    if (adminEventTick > 0 && !connected) fetchDetail(true);
+  }, [adminEventTick, connected, fetchDetail]);
 
   useEffect(() => {
     if (latestBookingUpdate && latestBookingUpdate._id === id) {

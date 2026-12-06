@@ -41,7 +41,7 @@ const WEEK_DAYS = [
 
 export function ProviderDashboardPage() {
   const { user, refreshUser } = useAuth();
-  const { latestNewBooking, latestBookingUpdate } = useSocket();
+  const { connected, adminEventTick, latestNewBooking, latestBookingUpdate } = useSocket();
   const { t } = useLanguage();
 
   const [bookings, setBookings] = useState([]);
@@ -101,8 +101,8 @@ export function ProviderDashboardPage() {
   const selectedServiceId = watch('serviceId');
   const selectedCatalogueItem = catalogue.find((c) => c._id === selectedServiceId) || null;
 
-  const loadProviderWorkspace = useCallback(async () => {
-    setLoading(true);
+  const loadProviderWorkspace = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [bookingsRes, servicesRes, catalogueRes, earningsRes] = await Promise.all([
         api.get('/bookings'),
@@ -128,13 +128,17 @@ export function ProviderDashboardPage() {
         text: extractErrorMessage(err, 'Failed to load provider workspace data.'),
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [selectedServiceId, setValue]);
 
   useEffect(() => {
     loadProviderWorkspace();
   }, [loadProviderWorkspace]);
+
+  useEffect(() => {
+    if (adminEventTick > 0 && !connected) loadProviderWorkspace(true);
+  }, [adminEventTick, connected, loadProviderWorkspace]);
 
   useEffect(() => {
     if (!latestNewBooking) return;

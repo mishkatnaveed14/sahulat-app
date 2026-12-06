@@ -35,6 +35,7 @@ export function DashboardLayout({
   const { user, logout } = useAuth();
   const {
     connected,
+    polling,
     notifications,
     unreadCount,
     toastMessage,
@@ -261,15 +262,21 @@ export function DashboardLayout({
 
           <div className="flex items-center gap-2.5 shrink-0">
             <span
-              title={connected ? 'Live Socket.IO channel connected' : 'Connecting live channel'}
+              title={
+                connected
+                  ? 'Live Socket.IO channel connected'
+                  : polling
+                    ? 'Using smart polling for live updates'
+                    : 'Connecting live channel'
+              }
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 whitespace-nowrap"
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  connected ? 'bg-emerald-500' : 'bg-amber-400'
+                  connected ? 'bg-emerald-500' : polling ? 'bg-sky-500' : 'bg-amber-400'
                 }`}
               />
-              {connected ? 'Live' : 'Connecting'}
+              {connected ? 'Live' : polling ? 'Polling' : 'Connecting'}
             </span>
 
             <button

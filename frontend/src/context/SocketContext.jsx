@@ -8,6 +8,7 @@ const SocketContext = createContext(null);
 export function SocketProvider({ children }) {
   const { user, token, refreshUser, logout } = useAuth();
   const [connected, setConnected] = useState(false);
+  const [polling, setPolling] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [latestBookingUpdate, setLatestBookingUpdate] = useState(null);
@@ -33,8 +34,6 @@ export function SocketProvider({ children }) {
       setUnreadCount(0);
       return;
     }
-
-    fetchNotifications();
 
     const socket = createSocketConnection(token);
 
@@ -95,6 +94,40 @@ export function SocketProvider({ children }) {
   }, [user, token, fetchNotifications, refreshUser, logout]);
 
   useEffect(() => {
+    if (!user || !token || connected) {
+      setPolling(false);
+      return undefined;
+    }
+
+    let active = true;
+    let inFlight = false;
+    setPolling(true);
+
+    const poll = async () => {
+      if (!active || document.visibilityState !== 'visible' || inFlight) return;
+      inFlight = true;
+      try {
+        await fetchNotifications();
+        if (active) setAdminEventTick((tick) => tick + 1);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    poll();
+    const intervalId = window.setInterval(poll, 20000);
+    document.addEventListener('visibilitychange', poll);
+    window.addEventListener('focus', poll);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', poll);
+      window.removeEventListener('focus', poll);
+    };
+  }, [user, token, connected, fetchNotifications]);
+
+  useEffect(() => {
     if (!toastMessage) return;
     const timer = setTimeout(() => setToastMessage(null), 5000);
     return () => clearTimeout(timer);
@@ -118,6 +151,7 @@ export function SocketProvider({ children }) {
     <SocketContext.Provider
       value={{
         connected,
+        polling,
         notifications,
         unreadCount,
         latestBookingUpdate,

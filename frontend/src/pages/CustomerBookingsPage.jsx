@@ -32,7 +32,7 @@ function makeIdempotencyKey(bookingId) {
 
 export function CustomerBookingsPage() {
   const { updateLocalWallet, refreshUser } = useAuth();
-  const { latestBookingUpdate } = useSocket();
+  const { connected, adminEventTick, latestBookingUpdate } = useSocket();
   const { t } = useLanguage();
 
   const [bookings, setBookings] = useState([]);
@@ -52,9 +52,11 @@ export function CustomerBookingsPage() {
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const fetchBookings = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const fetchBookings = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const { data } = await api.get('/bookings', {
         params: {
@@ -64,15 +66,19 @@ export function CustomerBookingsPage() {
       });
       setBookings(data.bookings || []);
     } catch (err) {
-      setError(extractErrorMessage(err, 'Unable to load bookings.'));
+      if (!silent) setError(extractErrorMessage(err, 'Unable to load bookings.'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [statusFilter, searchQuery]);
 
   useEffect(() => {
     fetchBookings();
   }, [fetchBookings]);
+
+  useEffect(() => {
+    if (adminEventTick > 0 && !connected) fetchBookings(true);
+  }, [adminEventTick, connected, fetchBookings]);
 
   useEffect(() => {
     if (!latestBookingUpdate) return;
