@@ -26,3 +26,13 @@ Judges: the planted issues are listed here so you can check what was found.
 ## Keys
 customers.customer_id -> bookings.customer_id; providers.provider_id -> bookings.provider_id;
 services.service_id -> bookings.service_id, providers.service_id; bookings.booking_id -> payments.booking_id, reviews.booking_id.
+
+## Live demo access
+
+- Frontend sign-in: https://frontend-utjl.vercel.app/login
+- Demo roles: Admin, Customer, and Provider
+- Account emails, passwords, and Admin access codes are shared privately and are intentionally not included in this public repository.
+
+## Dashboard data
+
+The clean synthetic dataset is used for application and Admin analytics testing. Its records belong to synthetic data-pack users; they are not automatically linked to separately provisioned Customer and Provider demo accounts. Those accounts only show their own bookings created through the application. No real services or payments are represented by this dataset.
